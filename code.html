@@ -1,0 +1,1007 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>InsightFlow code</title><style>body{font-family:sans-serif;padding:12px}summary{padding:10px;border-bottom:1px solid #ddd;direction:ltr}pre{overflow:auto;direction:ltr;background:#f4f6f8;padding:10px;font-size:12px}</style><h2>InsightFlow</h2><details><summary>.gitignore</summary><pre>node_modules
+.next
+.env*
+
+.env
+backend/target/
+</pre></details><details><summary>PHASE_01_DOCUMENTATION.md</summary><pre># InsightFlow: المرحلة 01 (النواة)
+منصة تحليل أعمال ذكية. التقنيات: Next.js, React, TypeScript, Tailwind 4, Framer Motion, Recharts.
+
+## التشغيل (Node 20+)
+    npm install
+    npm run dev     # http://localhost:3000
+    npm run build
+
+## البنية
+- src/app: الصفحتان `/` و `/dashboard`
+- src/components: Nav, Reveal, Charts
+- src/lib/i18n.tsx: الترجمة و RTL/LTR وحفظ اللغة
+- public: الشعار والخطوط (Poppins للاتينية، Beiruti للعربية)
+
+## Design Tokens
+sky #00B4FF, royal #2563EB, ai #8B5CF6, navy #0F172A, paper #F8FAFC (في globals.css)
+
+## لم يُختبر
+لم يُشغَّل npm install أو build بعد.
+
+## لم يُنفَّذ بعد
+- About, Pricing, Contact, FAQ, Login, Register, Forgot Password
+- باقي صفحات لوحة التحكم (Sidebar, Data Sources, Upload, Datasets, Workspace, AI Assistant, Reports, Notifications, Profile, Settings, Billing)
+- صفحات الإدارة الست
+- أقسام Landing: Interactive Demo, Why, Use Cases, Industries, FAQ, CTA, Footer
+- Pie/Line charts, Loading/Empty/Error states, Parallax, العدادات المتحركة، Recent activity
+- Spring Boot, PostgreSQL, Docker, الاختبارات و CI
+</pre></details><details><summary>package.json</summary><pre>{&quot;name&quot;:&quot;insightflow&quot;,&quot;private&quot;:true,&quot;scripts&quot;:{&quot;dev&quot;:&quot;next dev&quot;,&quot;build&quot;:&quot;next build&quot;,&quot;start&quot;:&quot;next start&quot;},
+&quot;dependencies&quot;:{&quot;next&quot;:&quot;^15&quot;,&quot;react&quot;:&quot;^19&quot;,&quot;react-dom&quot;:&quot;^19&quot;,&quot;framer-motion&quot;:&quot;^12&quot;,&quot;recharts&quot;:&quot;^2.15&quot;},
+&quot;devDependencies&quot;:{&quot;typescript&quot;:&quot;^5&quot;,&quot;@types/react&quot;:&quot;^19&quot;,&quot;@types/node&quot;:&quot;^22&quot;,&quot;tailwindcss&quot;:&quot;^4&quot;,&quot;@tailwindcss/postcss&quot;:&quot;^4&quot;}}
+</pre></details><details><summary>postcss.config.mjs</summary><pre>export default { plugins: { &quot;@tailwindcss/postcss&quot;: {} } };
+</pre></details><details><summary>tsconfig.json</summary><pre>{&quot;compilerOptions&quot;:{&quot;target&quot;:&quot;ES2022&quot;,&quot;lib&quot;:[&quot;dom&quot;,&quot;esnext&quot;],&quot;strict&quot;:true,&quot;noEmit&quot;:true,&quot;module&quot;:&quot;esnext&quot;,&quot;moduleResolution&quot;:&quot;bundler&quot;,&quot;jsx&quot;:&quot;preserve&quot;,&quot;esModuleInterop&quot;:true,&quot;isolatedModules&quot;:true,&quot;skipLibCheck&quot;:true,&quot;incremental&quot;:true,&quot;plugins&quot;:[{&quot;name&quot;:&quot;next&quot;}],&quot;paths&quot;:{&quot;@/*&quot;:[&quot;./src/*&quot;]}},&quot;include&quot;:[&quot;next-env.d.ts&quot;,&quot;src&quot;,&quot;.next/types/**/*.ts&quot;],&quot;exclude&quot;:[&quot;node_modules&quot;]}
+</pre></details><details><summary>src/components/charts.tsx</summary><pre>&quot;use client&quot;;
+import { Area, AreaChart, Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from &quot;recharts&quot;;
+import { useI18n } from &quot;@/lib/i18n&quot;;
+
+const data = [[&quot;Jan&quot;,&quot;يناير&quot;,42,310],[&quot;Feb&quot;,&quot;فبراير&quot;,48,355],[&quot;Mar&quot;,&quot;مارس&quot;,45,340],[&quot;Apr&quot;,&quot;أبريل&quot;,57,420],[&quot;May&quot;,&quot;مايو&quot;,63,468],[&quot;Jun&quot;,&quot;يونيو&quot;,71,530]] as const;
+
+export function Charts() {
+  const { t, lang } = useI18n();
+  const rows = data.map(([en, ar, revenue, orders]) =&gt; ({ month: lang === &quot;ar&quot; ? ar : en, revenue, orders }));
+  return (
+    &lt;div className=&quot;grid gap-4 md:grid-cols-2&quot;&gt;
+      {([&quot;revenue&quot;, &quot;units&quot;] as const).map((key) =&gt; (
+        &lt;figure key={key} className=&quot;card min-w-0&quot;&gt;
+          &lt;figcaption className=&quot;mb-3 font-semibold&quot;&gt;{t(key)}&lt;/figcaption&gt;
+          {/* Charts stay LTR so the time axis is not mirrored unexpectedly. */}
+          &lt;div dir=&quot;ltr&quot; className=&quot;h-52&quot;&gt;
+            &lt;ResponsiveContainer&gt;
+              {key === &quot;revenue&quot; ? (
+                &lt;AreaChart data={rows}&gt;&lt;XAxis dataKey=&quot;month&quot; /&gt;&lt;YAxis width={32} /&gt;&lt;Tooltip /&gt;&lt;Area dataKey=&quot;revenue&quot; stroke=&quot;#2563EB&quot; fill=&quot;#00B4FF&quot; fillOpacity={0.2} /&gt;&lt;/AreaChart&gt;
+              ) : (
+                &lt;BarChart data={rows}&gt;&lt;XAxis dataKey=&quot;month&quot; /&gt;&lt;YAxis width={32} /&gt;&lt;Tooltip /&gt;&lt;Bar dataKey=&quot;orders&quot; fill=&quot;#8B5CF6&quot; radius={6} /&gt;&lt;/BarChart&gt;
+              )}
+            &lt;/ResponsiveContainer&gt;
+          &lt;/div&gt;
+        &lt;/figure&gt;
+      ))}
+      &lt;p className=&quot;text-sm text-ai md:col-span-2&quot;&gt;{t(&quot;demo&quot;)}&lt;/p&gt;
+    &lt;/div&gt;
+  );
+}
+</pre></details><details><summary>src/components/ui.tsx</summary><pre>&quot;use client&quot;;
+import Link from &quot;next/link&quot;;
+import { motion, MotionConfig } from &quot;framer-motion&quot;;
+import { ReactNode } from &quot;react&quot;;
+import { useI18n } from &quot;@/lib/i18n&quot;;
+
+export function Nav() {
+  const { t, lang, toggle } = useI18n();
+  return (
+    &lt;header className=&quot;sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-white/80 px-5 py-3 backdrop-blur&quot;&gt;
+      &lt;Link href=&quot;/&quot;&gt;&lt;img src=&quot;/logo.png&quot; alt=&quot;InsightFlow&quot; className=&quot;h-12 w-auto&quot; /&gt;&lt;/Link&gt;
+      &lt;nav className=&quot;flex items-center gap-4 text-sm&quot;&gt;
+        &lt;Link href=&quot;/#features&quot;&gt;{t(&quot;features&quot;)}&lt;/Link&gt;
+        &lt;Link href=&quot;/dashboard&quot;&gt;{t(&quot;dashboard&quot;)}&lt;/Link&gt;
+        &lt;button onClick={toggle} className=&quot;rounded-full border px-3 py-1&quot;&gt;{lang === &quot;en&quot; ? &quot;العربية&quot; : &quot;English&quot;}&lt;/button&gt;
+      &lt;/nav&gt;
+    &lt;/header&gt;
+  );
+}
+
+/** Scroll reveal; MotionConfig honours the OS &quot;reduce motion&quot; setting. */
+export function Reveal({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    &lt;MotionConfig reducedMotion=&quot;user&quot;&gt;
+      &lt;motion.div className={className} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}&gt;{children}&lt;/motion.div&gt;
+    &lt;/MotionConfig&gt;
+  );
+}
+</pre></details><details><summary>src/app/globals.css</summary><pre>@import &quot;tailwindcss&quot;;
+@font-face{font-family:Poppins;src:url(/fonts/Poppins-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Poppins;src:url(/fonts/Poppins-SemiBold.ttf);font-weight:600;font-display:swap}
+@font-face{font-family:Poppins;src:url(/fonts/Poppins-Bold.ttf);font-weight:700;font-display:swap}
+@font-face{font-family:Beiruti;src:url(/fonts/Beiruti-VariableFont_wght.ttf);font-weight:200 900;font-display:swap}
+@theme{--color-sky:#00B4FF;--color-royal:#2563EB;--color-ai:#8B5CF6;--color-navy:#0F172A;--color-paper:#F8FAFC;--font-sans:Poppins,Beiruti,sans-serif}
+html{scroll-behavior:smooth;scroll-snap-type:y proximity}
+html:has([data-app]){scroll-snap-type:none}
+html[lang=ar] body{font-family:Beiruti,sans-serif;font-size:1.1rem}
+body{background:var(--color-paper);color:var(--color-navy)}
+.card{border-radius:1.25rem;background:#fff;padding:1.5rem;box-shadow:0 12px 40px -18px rgb(15 23 42/.2)}
+.btn{display:inline-block;border-radius:999px;padding:.7rem 1.4rem;font-weight:600;transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+</pre></details><details><summary>src/app/layout.tsx</summary><pre>import &quot;./globals.css&quot;;
+import { ReactNode } from &quot;react&quot;;
+import { I18nProvider } from &quot;@/lib/i18n&quot;;
+import { Nav } from &quot;@/components/ui&quot;;
+
+export const metadata = { title: &quot;InsightFlow&quot;, description: &quot;AI-powered business intelligence&quot; };
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot; dir=&quot;ltr&quot; suppressHydrationWarning&gt;
+      &lt;body&gt;&lt;I18nProvider&gt;&lt;Nav /&gt;{children}&lt;/I18nProvider&gt;&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+</pre></details><details><summary>src/app/page.tsx</summary><pre>&quot;use client&quot;;
+import Link from &quot;next/link&quot;;
+import { Charts } from &quot;@/components/charts&quot;;
+import { Reveal } from &quot;@/components/ui&quot;;
+import { useI18n } from &quot;@/lib/i18n&quot;;
+
+const section = &quot;mx-auto max-w-5xl snap-start px-5 py-20&quot;;
+
+export default function Home() {
+  const { t } = useI18n();
+  return (
+    &lt;main&gt;
+      &lt;section className={`${section} text-center`}&gt;
+        &lt;Reveal&gt;
+          &lt;h1 className=&quot;bg-gradient-to-r from-royal to-ai bg-clip-text text-4xl font-bold leading-snug text-transparent md:text-6xl&quot;&gt;{t(&quot;title&quot;)}&lt;/h1&gt;
+          &lt;p className=&quot;mx-auto my-6 max-w-xl&quot;&gt;{t(&quot;sub&quot;)}&lt;/p&gt;
+          &lt;div className=&quot;mb-10 flex flex-wrap justify-center gap-3&quot;&gt;
+            &lt;Link href=&quot;/dashboard&quot; className=&quot;btn bg-royal text-white&quot;&gt;{t(&quot;start&quot;)}&lt;/Link&gt;
+            &lt;a href=&quot;#features&quot; className=&quot;btn border border-royal text-royal&quot;&gt;{t(&quot;explore&quot;)}&lt;/a&gt;
+          &lt;/div&gt;
+          &lt;div className=&quot;text-start&quot;&gt;&lt;Charts /&gt;&lt;/div&gt;
+        &lt;/Reveal&gt;
+      &lt;/section&gt;
+      &lt;section id=&quot;features&quot; className={`${section} grid gap-4 sm:grid-cols-2 lg:grid-cols-3`}&gt;
+        {([&quot;f1&quot;,&quot;f2&quot;,&quot;f3&quot;,&quot;f4&quot;,&quot;f5&quot;,&quot;f6&quot;] as const).map((k) =&gt; (
+          &lt;Reveal key={k}&gt;&lt;article className=&quot;card h-full border-t-4 border-sky transition hover:-translate-y-1&quot;&gt;&lt;h2 className=&quot;font-semibold&quot;&gt;{t(k)}&lt;/h2&gt;&lt;/article&gt;&lt;/Reveal&gt;
+        ))}
+      &lt;/section&gt;
+      &lt;section className={section}&gt;
+        &lt;h2 className=&quot;mb-6 text-3xl font-bold&quot;&gt;{t(&quot;how&quot;)}&lt;/h2&gt;
+        &lt;ol className=&quot;grid gap-4 md:grid-cols-3&quot;&gt;
+          {([&quot;s1&quot;,&quot;s2&quot;,&quot;s3&quot;] as const).map((k, i) =&gt; (
+            &lt;li key={k} className=&quot;card&quot;&gt;&lt;b className=&quot;text-3xl text-ai&quot;&gt;{i + 1}&lt;/b&gt;&lt;p&gt;{t(k)}&lt;/p&gt;&lt;/li&gt;
+          ))}
+        &lt;/ol&gt;
+      &lt;/section&gt;
+    &lt;/main&gt;
+  );
+}
+</pre></details><details><summary>src/app/dashboard/page.tsx</summary><pre>&quot;use client&quot;;
+import { Charts } from &quot;@/components/charts&quot;;
+import { Reveal } from &quot;@/components/ui&quot;;
+import { useI18n } from &quot;@/lib/i18n&quot;;
+
+const stats = [[&quot;datasets&quot;, 12], [&quot;analyses&quot;, 86], [&quot;reports&quot;, 24], [&quot;usage&quot;, 340]] as const;
+
+export default function Dashboard() {
+  const { t } = useI18n();
+  return (
+    &lt;main data-app className=&quot;mx-auto max-w-5xl space-y-5 px-5 py-8&quot;&gt;
+      &lt;h1 className=&quot;text-3xl font-bold&quot;&gt;{t(&quot;welcome&quot;)}&lt;/h1&gt;
+      &lt;Reveal className=&quot;grid grid-cols-2 gap-4 lg:grid-cols-4&quot;&gt;
+        {stats.map(([k, v]) =&gt; &lt;div key={k} className=&quot;card&quot;&gt;&lt;p className=&quot;text-sm&quot;&gt;{t(k)}&lt;/p&gt;&lt;b className=&quot;text-3xl text-royal&quot;&gt;{v}&lt;/b&gt;&lt;/div&gt;)}
+      &lt;/Reveal&gt;
+      &lt;Charts /&gt;
+    &lt;/main&gt;
+  );
+}
+</pre></details><details><summary>src/lib/i18n.tsx</summary><pre>&quot;use client&quot;;
+import { createContext, useContext, useEffect, useState, ReactNode } from &quot;react&quot;;
+
+export type Lang = &quot;en&quot; | &quot;ar&quot;;
+/** Each entry is [English, Arabic], so a missing translation is a type error. */
+export const dict = {
+  features: [&quot;Features&quot;, &quot;المزايا&quot;], how: [&quot;How it works&quot;, &quot;كيف تعمل&quot;], dashboard: [&quot;Dashboard&quot;, &quot;لوحة التحكم&quot;],
+  title: [&quot;Turn raw data into confident decisions&quot;, &quot;حوّل بياناتك الخام إلى قرارات واثقة&quot;],
+  sub: [&quot;Upload your files, see the metrics that matter, and ask questions in plain language.&quot;, &quot;ارفع ملفاتك، واطّلع على المؤشرات المهمة، واسأل بلغتك الطبيعية.&quot;],
+  start: [&quot;Start Analyzing&quot;, &quot;ابدأ التحليل&quot;], explore: [&quot;Explore Features&quot;, &quot;استكشف المزايا&quot;],
+  f1: [&quot;AI-Powered Analytics&quot;, &quot;تحليلات بالذكاء الاصطناعي&quot;], f2: [&quot;Smart Visualization&quot;, &quot;تمثيل ذكي للبيانات&quot;], f3: [&quot;Intelligent Reports&quot;, &quot;تقارير ذكية&quot;],
+  f4: [&quot;Conversational AI&quot;, &quot;مساعد حواري&quot;], f5: [&quot;Predictive Insights&quot;, &quot;رؤى تنبؤية&quot;], f6: [&quot;Multi-Format Processing&quot;, &quot;معالجة صيغ متعددة&quot;],
+  s1: [&quot;Upload your data&quot;, &quot;ارفع بياناتك&quot;], s2: [&quot;Analyze with AI&quot;, &quot;حلّلها بالذكاء الاصطناعي&quot;], s3: [&quot;Discover actionable insights&quot;, &quot;اكتشف رؤى قابلة للتنفيذ&quot;],
+  demo: [&quot;Demo Data — not real analysis results&quot;, &quot;بيانات تجريبية وليست نتائج تحليل حقيقية&quot;],
+  welcome: [&quot;Welcome back&quot;, &quot;مرحباً بعودتك&quot;], datasets: [&quot;Total datasets&quot;, &quot;مجموعات البيانات&quot;], analyses: [&quot;Total analyses&quot;, &quot;التحليلات&quot;],
+  reports: [&quot;Reports generated&quot;, &quot;التقارير المُنشأة&quot;], usage: [&quot;AI requests&quot;, &quot;طلبات الذكاء الاصطناعي&quot;],
+  revenue: [&quot;Monthly revenue (USD thousands)&quot;, &quot;الإيرادات الشهرية (بآلاف الدولارات)&quot;], units: [&quot;Orders per month&quot;, &quot;الطلبات شهرياً&quot;],
+} satisfies Record&lt;string, [string, string]&gt;;
+
+const Ctx = createContext({ lang: &quot;en&quot; as Lang, toggle: () =&gt; {}, t: (k: keyof typeof dict): string =&gt; dict[k][0] });
+export const useI18n = () =&gt; useContext(Ctx);
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLang] = useState&lt;Lang&gt;(&quot;en&quot;);
+  const apply = (next: Lang) =&gt; {
+    setLang(next);
+    document.documentElement.lang = next;
+    document.documentElement.dir = next === &quot;ar&quot; ? &quot;rtl&quot; : &quot;ltr&quot;;
+    try { localStorage.setItem(&quot;lang&quot;, next); } catch {}
+  };
+  useEffect(() =&gt; { try { if (localStorage.getItem(&quot;lang&quot;) === &quot;ar&quot;) apply(&quot;ar&quot;); } catch {} }, []);
+  const t = (k: keyof typeof dict) =&gt; dict[k][lang === &quot;ar&quot; ? 1 : 0];
+  return &lt;Ctx.Provider value={{ lang, t, toggle: () =&gt; apply(lang === &quot;en&quot; ? &quot;ar&quot; : &quot;en&quot;) }}&gt;{children}&lt;/Ctx.Provider&gt;;
+}
+</pre></details><details><summary>backend/.env.example</summary><pre># copy to .env (no spaces or quotes in values)
+DB_PASSWORD=change-me
+# required, at least 32 bytes: openssl rand -hex 32
+JWT_SECRET=
+</pre></details><details><summary>backend/README.md</summary><pre># Backend
+المتطلبات: JDK 21، Maven 3.9+، Docker.
+
+    cp .env.example .env     # عيّن DB_PASSWORD و JWT_SECRET (openssl rand -hex 32)
+    ./run.sh                 # http://localhost:8080
+    mvn test                 # اختبارات الوحدة فقط (*Test) بلا Docker
+    mvn verify               # الوحدة ثم التكامل (*IT)، وتحتاج Docker
+
+شغل الأوامر من مجلد backend. محرك engine/ لا يشمله Maven.
+
+الإعدادات: DB_URL, DB_USER, DB_PASSWORD, JWT_SECRET. الهجرات في src/main/resources/db/migration.
+
+API: POST /api/auth/{register,login,refresh,logout}، GET /api/workspaces، GET|PUT /api/workspaces/{id}، GET /api/admin/users/count
+ترقية مدير (يدويا ثم تسجيل دخول جديد): update users set role=&#x27;ADMIN&#x27; where email=&#x27;...&#x27;;
+</pre></details><details><summary>backend/docker-compose.yml</summary><pre>services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_DB: insightflow, POSTGRES_USER: insightflow, POSTGRES_PASSWORD: &quot;${DB_PASSWORD:?set DB_PASSWORD}&quot; }
+    ports: [&quot;127.0.0.1:5432:5432&quot;]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U insightflow -d insightflow&quot;], interval: 3s, retries: 20 }
+volumes: { pgdata: {} }
+</pre></details><details><summary>backend/pom.xml</summary><pre>&lt;project xmlns=&quot;http://maven.apache.org/POM/4.0.0&quot;&gt;
+ &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+ &lt;parent&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;&lt;version&gt;3.5.0&lt;/version&gt;&lt;/parent&gt;
+ &lt;groupId&gt;app&lt;/groupId&gt;&lt;artifactId&gt;insightflow&lt;/artifactId&gt;&lt;version&gt;0.2.0&lt;/version&gt;
+ &lt;properties&gt;&lt;java.version&gt;21&lt;/java.version&gt;&lt;/properties&gt;
+ &lt;dependencies&gt;
+  &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;&lt;/dependency&gt;
+  &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-data-jpa&lt;/artifactId&gt;&lt;/dependency&gt;
+  &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-validation&lt;/artifactId&gt;&lt;/dependency&gt;
+  &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-oauth2-resource-server&lt;/artifactId&gt;&lt;/dependency&gt;
+  &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-security&lt;/artifactId&gt;&lt;/dependency&gt;
+  &lt;dependency&gt;&lt;groupId&gt;org.flywaydb&lt;/groupId&gt;&lt;artifactId&gt;flyway-database-postgresql&lt;/artifactId&gt;&lt;/dependency&gt;
+  &lt;dependency&gt;&lt;groupId&gt;org.postgresql&lt;/groupId&gt;&lt;artifactId&gt;postgresql&lt;/artifactId&gt;&lt;scope&gt;runtime&lt;/scope&gt;&lt;/dependency&gt;
+  &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-starter-test&lt;/artifactId&gt;&lt;scope&gt;test&lt;/scope&gt;&lt;/dependency&gt;
+  &lt;dependency&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-testcontainers&lt;/artifactId&gt;&lt;scope&gt;test&lt;/scope&gt;&lt;/dependency&gt;
+  &lt;dependency&gt;&lt;groupId&gt;org.testcontainers&lt;/groupId&gt;&lt;artifactId&gt;junit-jupiter&lt;/artifactId&gt;&lt;scope&gt;test&lt;/scope&gt;&lt;/dependency&gt;
+  &lt;dependency&gt;&lt;groupId&gt;org.testcontainers&lt;/groupId&gt;&lt;artifactId&gt;postgresql&lt;/artifactId&gt;&lt;scope&gt;test&lt;/scope&gt;&lt;/dependency&gt;
+ &lt;/dependencies&gt;
+ &lt;build&gt;&lt;plugins&gt;&lt;plugin&gt;&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;&lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;&lt;/plugin&gt;&lt;plugin&gt;&lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;&lt;artifactId&gt;maven-failsafe-plugin&lt;/artifactId&gt;&lt;/plugin&gt;&lt;/plugins&gt;&lt;/build&gt;
+&lt;/project&gt;
+</pre></details><details><summary>backend/run.sh</summary><pre>#!/usr/bin/env bash
+set -euo pipefail
+cd &quot;$(dirname &quot;$0&quot;)&quot;
+set -a; . ./.env; set +a
+docker compose up -d --wait db
+mvn spring-boot:run
+</pre></details><details><summary>backend/src/test/java/app/insightflow/AuthIT.java</summary><pre>package app.insightflow;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+@SpringBootTest(properties = {&quot;app.jwt-secret=test-only-secret-of-32-bytes-or-more&quot;, &quot;DB_PASSWORD=unused&quot;})
+@AutoConfigureMockMvc @Testcontainers
+class AuthIT {
+  @Container @ServiceConnection static PostgreSQLContainer&lt;?&gt; db = new PostgreSQLContainer&lt;&gt;(&quot;postgres:16-alpine&quot;);
+  @Autowired MockMvc mvc; @Autowired ObjectMapper json; @Autowired JdbcTemplate jdbc; @Autowired JwtEncoder jwt;
+
+  ResultActions send(String path, String body) throws Exception {
+    return mvc.perform(post(&quot;/api/auth/&quot; + path).contentType(&quot;application/json&quot;).content(body));
+  }
+  JsonNode register(String email) throws Exception {
+    return read(send(&quot;register&quot;, &quot;{\&quot;email\&quot;:\&quot;&quot; + email + &quot;\&quot;,\&quot;password\&quot;:\&quot;password123\&quot;}&quot;).andExpect(status().isCreated()));
+  }
+  JsonNode read(ResultActions r) throws Exception { return json.readTree(r.andReturn().getResponse().getContentAsString()); }
+  String bearer(JsonNode n) { return &quot;Bearer &quot; + n.get(&quot;accessToken&quot;).asText(); }
+  String body(JsonNode n) { return &quot;{\&quot;refreshToken\&quot;:\&quot;&quot; + n.get(&quot;refreshToken&quot;).asText() + &quot;\&quot;}&quot;; }
+
+  @Test void isolationAndRoles() throws Exception {
+    var a = register(&quot;a@x.io&quot;); var b = register(&quot;b@x.io&quot;);
+    String ws = read(mvc.perform(get(&quot;/api/workspaces&quot;).header(&quot;Authorization&quot;, bearer(a)))).get(0).get(&quot;id&quot;).asText();
+    mvc.perform(get(&quot;/api/workspaces/&quot; + ws).header(&quot;Authorization&quot;, bearer(a))).andExpect(status().isOk());
+    mvc.perform(get(&quot;/api/workspaces/&quot; + ws).header(&quot;Authorization&quot;, bearer(b))).andExpect(status().isNotFound());
+    mvc.perform(put(&quot;/api/workspaces/&quot; + ws).header(&quot;Authorization&quot;, bearer(b))
+      .contentType(&quot;application/json&quot;).content(&quot;{\&quot;name\&quot;:\&quot;x\&quot;}&quot;)).andExpect(status().isNotFound());
+    mvc.perform(get(&quot;/api/workspaces&quot;)).andExpect(status().isUnauthorized());
+    mvc.perform(get(&quot;/api/admin/users/count&quot;).header(&quot;Authorization&quot;, bearer(a))).andExpect(status().isForbidden());
+  }
+  @Test void refreshRotationAndReuse() throws Exception {
+    var first = register(&quot;c@x.io&quot;);
+    var second = read(send(&quot;refresh&quot;, body(first)).andExpect(status().isOk()));
+    send(&quot;refresh&quot;, body(first)).andExpect(status().isUnauthorized());
+    send(&quot;refresh&quot;, body(second)).andExpect(status().isUnauthorized());
+  }
+  @Test void badCredentialsAndDuplicates() throws Exception {
+    register(&quot;d@x.io&quot;);
+    send(&quot;login&quot;, &quot;{\&quot;email\&quot;:\&quot;D@x.io\&quot;,\&quot;password\&quot;:\&quot;password123\&quot;}&quot;).andExpect(status().isOk());
+    send(&quot;login&quot;, &quot;{\&quot;email\&quot;:\&quot;d@x.io\&quot;,\&quot;password\&quot;:\&quot;wrongpass1\&quot;}&quot;).andExpect(status().isUnauthorized());
+    send(&quot;register&quot;, &quot;{\&quot;email\&quot;:\&quot;d@x.io\&quot;,\&quot;password\&quot;:\&quot;password123\&quot;}&quot;).andExpect(status().isConflict());
+  }
+  @Test void expiredTokensAreRejected() throws Exception {
+    var a = register(&quot;e@x.io&quot;);
+    jdbc.update(&quot;update refresh_tokens set expires_at = now() - interval &#x27;1 minute&#x27;&quot;);
+    send(&quot;refresh&quot;, body(a)).andExpect(status().isUnauthorized());
+    var old = Instant.now().minusSeconds(1200);
+    var claims = JwtClaimsSet.builder().issuer(&quot;insightflow&quot;).subject(UUID.randomUUID().toString())
+      .claim(&quot;role&quot;, &quot;USER&quot;).issuedAt(old).expiresAt(old.plusSeconds(600)).build();
+    String expired = jwt.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
+    mvc.perform(get(&quot;/api/workspaces&quot;).header(&quot;Authorization&quot;, &quot;Bearer &quot; + expired)).andExpect(status().isUnauthorized());
+  }
+  @Test void logoutEndsOnlyThatSession() throws Exception {
+    var a = register(&quot;f@x.io&quot;);
+    var other = read(send(&quot;login&quot;, &quot;{\&quot;email\&quot;:\&quot;f@x.io\&quot;,\&quot;password\&quot;:\&quot;password123\&quot;}&quot;));
+    send(&quot;logout&quot;, body(a)).andExpect(status().isNoContent());
+    send(&quot;refresh&quot;, body(a)).andExpect(status().isUnauthorized());
+    send(&quot;refresh&quot;, body(other)).andExpect(status().isOk());
+  }
+  @Test void concurrentRefreshAllowsOneWinnerThenRevokesFamily() throws Exception {
+    var a = register(&quot;g@x.io&quot;);
+    var start = new CountDownLatch(1); var pool = Executors.newFixedThreadPool(2);
+    try {
+      java.util.concurrent.Callable&lt;org.springframework.mock.web.MockHttpServletResponse&gt; call = () -&gt; {
+        start.await(); return send(&quot;refresh&quot;, body(a)).andReturn().getResponse(); };
+      var x = pool.submit(call); var y = pool.submit(call);
+      start.countDown();
+      var r = List.of(x.get(), y.get());
+      assertEquals(List.of(200, 401), r.stream().map(v -&gt; v.getStatus()).sorted().toList());
+      var winner = r.stream().filter(v -&gt; v.getStatus() == 200).findFirst().orElseThrow();
+      send(&quot;refresh&quot;, body(json.readTree(winner.getContentAsString()))).andExpect(status().isUnauthorized());
+    } finally { pool.shutdownNow(); }
+  }
+}
+</pre></details><details><summary>backend/src/test/java/app/insightflow/auth/service/TokenHashTest.java</summary><pre>package app.insightflow.auth.service;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class TokenHashTest {
+  @Test void sha256Hex() {
+    assertEquals(&quot;ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad&quot;, TokenService.hash(&quot;abc&quot;));
+  }
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/App.java</summary><pre>package app.insightflow;
+
+
+
+@org.springframework.boot.autoconfigure.SpringBootApplication
+public class App { public static void main(String[] a) { org.springframework.boot.SpringApplication.run(App.class, a); } }
+</pre></details><details><summary>backend/src/main/java/app/insightflow/config/JwtConfig.java</summary><pre>package app.insightflow.config;
+
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import java.nio.charset.StandardCharsets;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+
+@Configuration
+public class JwtConfig {
+  public static final String ISSUER = &quot;insightflow&quot;;
+  private final SecretKeySpec key;
+  JwtConfig(@Value(&quot;${app.jwt-secret}&quot;) String secret) {
+    byte[] b = secret.getBytes(StandardCharsets.UTF_8);
+    if (b.length &lt; 32) throw new IllegalStateException(&quot;JWT_SECRET must be at least 32 bytes&quot;);
+    key = new SecretKeySpec(b, &quot;HmacSHA256&quot;);
+  }
+  @Bean PasswordEncoder passwords() { return new BCryptPasswordEncoder(12); }
+  @Bean JwtEncoder encoder() { return new NimbusJwtEncoder(new ImmutableSecret&lt;&gt;(key)); }
+  @Bean JwtDecoder decoder() {
+    var d = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
+    d.setJwtValidator(JwtValidators.createDefaultWithIssuer(ISSUER));
+    return d;
+  }
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/auth/dto/Credentials.java</summary><pre>package app.insightflow.auth.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+public record Credentials(@NotBlank @Email @Size(max = 254) String email, @NotNull @Size(min = 8, max = 72) String password) {}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/auth/dto/RefreshRequest.java</summary><pre>package app.insightflow.auth.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record RefreshRequest(@NotBlank @Size(max = 100) String refreshToken) {}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/auth/dto/TokenPair.java</summary><pre>package app.insightflow.auth.dto;
+
+
+
+public record TokenPair(String accessToken, String refreshToken) {}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/auth/repository/RefreshTokenRepository.java</summary><pre>package app.insightflow.auth.repository;
+
+import app.insightflow.auth.entity.RefreshToken;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+
+public interface RefreshTokenRepository extends JpaRepository&lt;RefreshToken, UUID&gt; {
+  Optional&lt;RefreshToken&gt; findByTokenHash(String hash);
+  @Modifying @Query(&quot;update RefreshToken t set t.revoked = true where t.id = ?1 and t.revoked = false&quot;)
+  int revoke(UUID id);
+  @Modifying @Query(&quot;update RefreshToken t set t.revoked = true where t.familyId = ?1&quot;)
+  void revokeFamily(UUID familyId);
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/auth/repository/UserRepository.java</summary><pre>package app.insightflow.auth.repository;
+
+import app.insightflow.auth.entity.User;
+import jakarta.persistence.LockModeType;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+
+public interface UserRepository extends JpaRepository&lt;User, UUID&gt; {
+  Optional&lt;User&gt; findByEmail(String email);
+  @Lock(LockModeType.PESSIMISTIC_WRITE) @Query(&quot;select u from User u where u.id = ?1&quot;)
+  Optional&lt;User&gt; lockById(UUID id);
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/auth/service/AuthService.java</summary><pre>package app.insightflow.auth.service;
+
+import app.insightflow.auth.dto.TokenPair;
+import app.insightflow.auth.entity.User;
+import app.insightflow.auth.repository.RefreshTokenRepository;
+import app.insightflow.auth.repository.UserRepository;
+import app.insightflow.common.ApiException;
+import app.insightflow.workspace.service.WorkspaceService;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Locale;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(noRollbackFor = ApiException.class) // a rejected reuse must still commit the revocation
+public class AuthService {
+  private final UserRepository users; private final RefreshTokenRepository tokens; private final TokenService issuer;
+  private final WorkspaceService workspaces; private final PasswordEncoder passwords; private final String dummyHash;
+  AuthService(UserRepository u, RefreshTokenRepository t, TokenService i, WorkspaceService w, PasswordEncoder p) {
+    users = u; tokens = t; issuer = i; workspaces = w; passwords = p; dummyHash = p.encode(&quot;timing-equalizer&quot;);
+  }
+  public TokenPair register(String email, String password) {
+    checkLength(password);
+    var u = new User();
+    u.email = email.toLowerCase(Locale.ROOT);
+    if (users.findByEmail(u.email).isPresent()) throw new ApiException(HttpStatus.CONFLICT, &quot;CONFLICT&quot;);
+    u.passwordHash = passwords.encode(password);
+    users.save(u);
+    workspaces.createDefault(u.id);
+    return issuer.issue(u, UUID.randomUUID());
+  }
+  public TokenPair login(String email, String password) {
+    checkLength(password);
+    var u = users.findByEmail(email.toLowerCase(Locale.ROOT)).orElse(null);
+    boolean ok = passwords.matches(password, u == null ? dummyHash : u.passwordHash);
+    if (u == null || !ok) throw denied();
+    return issuer.issue(u, UUID.randomUUID());
+  }
+  public TokenPair refresh(String raw) {
+    var t = tokens.findByTokenHash(TokenService.hash(raw)).orElseThrow(AuthService::denied);
+    var u = users.lockById(t.userId).orElseThrow(AuthService::denied); // serializes rotation per user
+    if (tokens.revoke(t.id) == 0) { tokens.revokeFamily(t.familyId); throw denied(); }
+    if (!t.expiresAt.isAfter(Instant.now())) throw denied();
+    return issuer.issue(u, t.familyId);
+  }
+  public void logout(String raw) {
+    tokens.findByTokenHash(TokenService.hash(raw)).ifPresent(t -&gt; {
+      users.lockById(t.userId); tokens.revokeFamily(t.familyId); });
+  }
+  private static void checkLength(String p) { // BCrypt limit is 72 bytes
+    if (p.getBytes(StandardCharsets.UTF_8).length &gt; 72) throw new ApiException(HttpStatus.BAD_REQUEST, &quot;PASSWORD_TOO_LONG&quot;);
+  }
+  private static ApiException denied() { return new ApiException(HttpStatus.UNAUTHORIZED, &quot;INVALID_CREDENTIALS&quot;); }
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/auth/service/TokenService.java</summary><pre>package app.insightflow.auth.service;
+
+import app.insightflow.auth.dto.TokenPair;
+import app.insightflow.auth.entity.RefreshToken;
+import app.insightflow.auth.entity.User;
+import app.insightflow.auth.repository.RefreshTokenRepository;
+import app.insightflow.config.JwtConfig;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.UUID;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.stereotype.Service;
+
+@Service
+public class TokenService {
+  private final RefreshTokenRepository tokens; private final JwtEncoder jwt;
+  TokenService(RefreshTokenRepository tokens, JwtEncoder jwt) { this.tokens = tokens; this.jwt = jwt; }
+  TokenPair issue(User u, UUID family) {
+    var now = Instant.now();
+    var claims = JwtClaimsSet.builder().issuer(JwtConfig.ISSUER).subject(u.id.toString()).claim(&quot;role&quot;, u.role)
+      .issuedAt(now).expiresAt(now.plus(Duration.ofMinutes(15))).build();
+    String access = jwt.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
+    byte[] b = new byte[32]; new SecureRandom().nextBytes(b);
+    String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(b);
+    var t = new RefreshToken();
+    t.userId = u.id; t.familyId = family; t.tokenHash = hash(raw); t.expiresAt = now.plus(Duration.ofDays(14));
+    tokens.save(t);
+    return new TokenPair(access, raw);
+  }
+  static String hash(String s) {
+    try { return HexFormat.of().formatHex(MessageDigest.getInstance(&quot;SHA-256&quot;).digest(s.getBytes(StandardCharsets.UTF_8))); }
+    catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
+  }
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/auth/entity/RefreshToken.java</summary><pre>package app.insightflow.auth.entity;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity @Table(name = &quot;refresh_tokens&quot;)
+public class RefreshToken {
+  @Id public UUID id = UUID.randomUUID();
+  public UUID userId, familyId;
+  public String tokenHash;
+  public Instant expiresAt;
+  public boolean revoked;
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/auth/entity/User.java</summary><pre>package app.insightflow.auth.entity;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.util.UUID;
+
+@Entity @Table(name = &quot;users&quot;)
+public class User {
+  @Id public UUID id = UUID.randomUUID();
+  public String email, passwordHash, role = &quot;USER&quot;;
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/auth/controller/AdminController.java</summary><pre>package app.insightflow.auth.controller;
+
+import app.insightflow.auth.repository.UserRepository;
+import java.util.Map;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController @RequestMapping(&quot;/api/admin&quot;)
+public class AdminController {
+  private final UserRepository users;
+  AdminController(UserRepository users) { this.users = users; }
+  @GetMapping(&quot;/users/count&quot;) Map&lt;String, Long&gt; count() { return Map.of(&quot;users&quot;, users.count()); }
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/auth/controller/AuthController.java</summary><pre>package app.insightflow.auth.controller;
+
+import app.insightflow.auth.dto.Credentials;
+import app.insightflow.auth.dto.RefreshRequest;
+import app.insightflow.auth.dto.TokenPair;
+import app.insightflow.auth.service.AuthService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController @RequestMapping(&quot;/api/auth&quot;)
+public class AuthController {
+  private final AuthService auth;
+  AuthController(AuthService auth) { this.auth = auth; }
+  @PostMapping(&quot;/register&quot;) @ResponseStatus(HttpStatus.CREATED)
+  TokenPair register(@Valid @RequestBody Credentials c) { return auth.register(c.email(), c.password()); }
+  @PostMapping(&quot;/login&quot;) TokenPair login(@Valid @RequestBody Credentials c) { return auth.login(c.email(), c.password()); }
+  @PostMapping(&quot;/refresh&quot;) TokenPair refresh(@Valid @RequestBody RefreshRequest r) { return auth.refresh(r.refreshToken()); }
+  @PostMapping(&quot;/logout&quot;) @ResponseStatus(HttpStatus.NO_CONTENT)
+  void logout(@Valid @RequestBody RefreshRequest r) { auth.logout(r.refreshToken()); }
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/workspace/dto/WorkspaceName.java</summary><pre>package app.insightflow.workspace.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record WorkspaceName(@NotBlank @Size(max = 80) String name) {}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/workspace/dto/WorkspaceResponse.java</summary><pre>package app.insightflow.workspace.dto;
+
+import java.util.UUID;
+
+public record WorkspaceResponse(UUID id, String name) {}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/workspace/repository/MemberRepository.java</summary><pre>package app.insightflow.workspace.repository;
+
+import app.insightflow.workspace.entity.Member;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface MemberRepository extends JpaRepository&lt;Member, UUID&gt; {
+  Optional&lt;Member&gt; findByWorkspaceIdAndUserId(UUID workspaceId, UUID userId);
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/workspace/repository/WorkspaceRepository.java</summary><pre>package app.insightflow.workspace.repository;
+
+import app.insightflow.workspace.entity.Workspace;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+public interface WorkspaceRepository extends JpaRepository&lt;Workspace, UUID&gt; {
+  @Query(&quot;select w from Workspace w, Member m where m.workspaceId = w.id and m.userId = ?1&quot;)
+  List&lt;Workspace&gt; visibleTo(UUID userId);
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/workspace/service/WorkspaceService.java</summary><pre>package app.insightflow.workspace.service;
+
+import app.insightflow.common.ApiException;
+import app.insightflow.workspace.dto.WorkspaceResponse;
+import app.insightflow.workspace.entity.Member;
+import app.insightflow.workspace.entity.Workspace;
+import app.insightflow.workspace.repository.MemberRepository;
+import app.insightflow.workspace.repository.WorkspaceRepository;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service @Transactional
+public class WorkspaceService {
+  private final WorkspaceRepository workspaces; private final MemberRepository members;
+  WorkspaceService(WorkspaceRepository w, MemberRepository m) { workspaces = w; members = m; }
+  public void createDefault(UUID userId) {
+    var w = new Workspace(); w.name = &quot;My workspace&quot;; workspaces.save(w);
+    var m = new Member(); m.workspaceId = w.id; m.userId = userId; m.role = &quot;OWNER&quot;; members.save(m);
+  }
+  public List&lt;WorkspaceResponse&gt; list(UUID userId) { return workspaces.visibleTo(userId).stream().map(WorkspaceService::view).toList(); }
+  public WorkspaceResponse get(UUID ws, UUID userId) {
+    member(ws, userId);
+    return view(workspaces.findById(ws).orElseThrow());
+  }
+  public WorkspaceResponse rename(UUID ws, UUID userId, String name) {
+    if (!member(ws, userId).role.equals(&quot;OWNER&quot;)) throw new ApiException(HttpStatus.FORBIDDEN, &quot;FORBIDDEN&quot;);
+    var w = workspaces.findById(ws).orElseThrow();
+    w.name = name.strip();
+    return view(w);
+  }
+  private Member member(UUID ws, UUID userId) { // 404 hides other tenants&#x27; ids
+    return members.findByWorkspaceIdAndUserId(ws, userId)
+      .orElseThrow(() -&gt; new ApiException(HttpStatus.NOT_FOUND, &quot;NOT_FOUND&quot;));
+  }
+  private static WorkspaceResponse view(Workspace w) { return new WorkspaceResponse(w.id, w.name); }
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/workspace/entity/Member.java</summary><pre>package app.insightflow.workspace.entity;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.util.UUID;
+
+@Entity @Table(name = &quot;members&quot;)
+public class Member {
+  @Id public UUID id = UUID.randomUUID();
+  public UUID workspaceId, userId;
+  public String role;
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/workspace/entity/Workspace.java</summary><pre>package app.insightflow.workspace.entity;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.util.UUID;
+
+@Entity @Table(name = &quot;workspaces&quot;)
+public class Workspace {
+  @Id public UUID id = UUID.randomUUID();
+  public String name;
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/workspace/controller/WorkspaceController.java</summary><pre>package app.insightflow.workspace.controller;
+
+import app.insightflow.workspace.dto.WorkspaceName;
+import app.insightflow.workspace.dto.WorkspaceResponse;
+import app.insightflow.workspace.service.WorkspaceService;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController @RequestMapping(&quot;/api/workspaces&quot;)
+public class WorkspaceController {
+  private final WorkspaceService service;
+  WorkspaceController(WorkspaceService service) { this.service = service; }
+  @GetMapping List&lt;WorkspaceResponse&gt; list(Authentication a) { return service.list(id(a)); }
+  @GetMapping(&quot;/{ws}&quot;) WorkspaceResponse get(@PathVariable(&quot;ws&quot;) UUID ws, Authentication a) { return service.get(ws, id(a)); }
+  @PutMapping(&quot;/{ws}&quot;) WorkspaceResponse rename(@PathVariable(&quot;ws&quot;) UUID ws, @Valid @RequestBody WorkspaceName n, Authentication a) {
+    return service.rename(ws, id(a), n.name());
+  }
+  private static UUID id(Authentication a) { return UUID.fromString(a.getName()); }
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/common/ApiException.java</summary><pre>package app.insightflow.common;
+
+import org.springframework.http.HttpStatus;
+
+public class ApiException extends RuntimeException {
+  public final HttpStatus status;
+  public ApiException(HttpStatus status, String code) { super(code); this.status = status; }
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/common/ErrorHandler.java</summary><pre>package app.insightflow.common;
+
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+@RestControllerAdvice
+public class ErrorHandler extends ResponseEntityExceptionHandler {
+  @ExceptionHandler(ApiException.class) ProblemDetail api(ApiException e) {
+    return ProblemDetail.forStatusAndDetail(e.status, e.getMessage());
+  }
+  @ExceptionHandler(DataIntegrityViolationException.class) ProblemDetail conflict() {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, &quot;CONFLICT&quot;);
+  }
+  @ExceptionHandler(Exception.class) ProblemDetail unexpected(Exception e) {
+    LoggerFactory.getLogger(ErrorHandler.class).error(&quot;Unhandled error&quot;, e);
+    return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, &quot;INTERNAL_ERROR&quot;);
+  }
+  @Override protected ResponseEntity&lt;Object&gt; handleMethodArgumentNotValid(MethodArgumentNotValidException e,
+      HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    var body = ProblemDetail.forStatusAndDetail(status, &quot;VALIDATION_FAILED&quot;);
+    body.setProperty(&quot;fields&quot;, e.getBindingResult().getFieldErrors().stream().map(f -&gt; f.getField()).distinct().toList());
+    return ResponseEntity.status(status).headers(headers).body(body);
+  }
+}
+</pre></details><details><summary>backend/src/main/java/app/insightflow/security/SecurityConfig.java</summary><pre>package app.insightflow.security;
+
+import java.util.List;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+public class SecurityConfig {
+  @Bean SecurityFilterChain chain(HttpSecurity http) throws Exception {
+    var roles = new JwtAuthenticationConverter();
+    roles.setJwtGrantedAuthoritiesConverter(j -&gt; List.of(new SimpleGrantedAuthority(&quot;ROLE_&quot; + j.getClaimAsString(&quot;role&quot;))));
+    return http.csrf(c -&gt; c.disable()) // bearer tokens only, no auth cookies
+      .sessionManagement(s -&gt; s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+      .authorizeHttpRequests(a -&gt; a.requestMatchers(&quot;/api/auth/**&quot;, &quot;/error&quot;).permitAll()
+        .requestMatchers(&quot;/api/admin/**&quot;).hasRole(&quot;ADMIN&quot;).anyRequest().authenticated())
+      .oauth2ResourceServer(o -&gt; o.jwt(j -&gt; j.jwtAuthenticationConverter(roles)))
+      .build();
+  }
+}
+</pre></details><details><summary>backend/src/main/resources/application.yml</summary><pre>spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/insightflow}
+    username: ${DB_USER:insightflow}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate.ddl-auto: validate
+    open-in-view: false
+app.jwt-secret: ${JWT_SECRET}
+</pre></details><details><summary>backend/src/main/resources/db/migration/V1__auth_workspaces.sql</summary><pre>create table users (id uuid primary key, email varchar(254) not null unique,
+  password_hash varchar(100) not null, role varchar(10) not null check (role in (&#x27;USER&#x27;,&#x27;ADMIN&#x27;)));
+create table workspaces (id uuid primary key, name varchar(80) not null);
+create table members (id uuid primary key,
+  workspace_id uuid not null references workspaces on delete cascade,
+  user_id uuid not null references users on delete cascade,
+  role varchar(10) not null check (role in (&#x27;OWNER&#x27;,&#x27;MEMBER&#x27;)), unique (workspace_id, user_id));
+create index on members (user_id);
+create table refresh_tokens (id uuid primary key, user_id uuid not null references users on delete cascade,
+  token_hash varchar(64) not null unique, expires_at timestamptz not null, revoked boolean not null);
+</pre></details><details><summary>backend/src/main/resources/db/migration/V2__token_families.sql</summary><pre>alter table refresh_tokens add column family_id uuid;
+update refresh_tokens set family_id = id;
+alter table refresh_tokens alter column family_id set not null;
+create index on refresh_tokens (family_id);
+create index on refresh_tokens (user_id);
+</pre></details><details><summary>backend/engine/CsvProfiler.java</summary><pre>import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.*;
+
+/** Read-only CSV profiling: reports problems, never alters the data. */
+public final class CsvProfiler {
+    public enum Type { NUMBER, DATE, TEXT, EMPTY }
+    public record Column(String name, Type type, int missing, BigDecimal sum, BigDecimal min, BigDecimal max) {}
+    public record Profile(int rows, int duplicateRows, List&lt;Integer&gt; raggedRows, List&lt;Column&gt; columns) {}
+
+    public static Profile profile(String csv) {
+        if (csv.startsWith(&quot;\uFEFF&quot;)) csv = csv.substring(1);
+        List&lt;List&lt;String&gt;&gt; all = parse(csv, delimiter(csv));
+        if (all.isEmpty()) throw new IllegalArgumentException(&quot;EMPTY_FILE&quot;);
+        List&lt;String&gt; head = all.get(0);
+        List&lt;List&lt;String&gt;&gt; data = all.subList(1, all.size());
+        List&lt;Integer&gt; ragged = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; data.size(); i++)
+            if (data.get(i).size() != head.size()) ragged.add(i + 2); // record number, header = 1
+        int duplicates = data.size() - new HashSet&lt;&gt;(data).size();
+        List&lt;Column&gt; cols = new ArrayList&lt;&gt;();
+        for (int c = 0; c &lt; head.size(); c++) cols.add(column(head.get(c).strip(), data, c));
+        return new Profile(data.size(), duplicates, ragged, cols);
+    }
+
+    private static Column column(String name, List&lt;List&lt;String&gt;&gt; data, int c) {
+        int missing = 0, present = 0, numbers = 0, dates = 0;
+        BigDecimal sum = BigDecimal.ZERO, min = null, max = null;
+        for (List&lt;String&gt; row : data) {
+            String v = c &lt; row.size() ? row.get(c).strip() : &quot;&quot;;
+            if (v.isEmpty()) { missing++; continue; }
+            present++;
+            BigDecimal n = number(v);
+            if (n != null) {
+                numbers++;
+                sum = sum.add(n);
+                min = min == null ? n : min.min(n);
+                max = max == null ? n : max.max(n);
+            } else if (isDate(v)) dates++;
+        }
+        Type t = present == 0 ? Type.EMPTY : numbers == present ? Type.NUMBER
+               : dates == present ? Type.DATE : Type.TEXT;
+        boolean num = t == Type.NUMBER;
+        return new Column(name, t, missing, num ? sum : null, num ? min : null, num ? max : null);
+    }
+
+    private static BigDecimal number(String v) {
+        // leading zeros are identifiers (phone, postcode), not quantities
+        if (!v.matches(&quot;-?(0|[1-9]\\d{0,17}|[1-9]\\d{0,2}(,\\d{3})+)(\\.\\d+)?&quot;)) return null;
+        return new BigDecimal(v.replace(&quot;,&quot;, &quot;&quot;));
+    }
+
+    private static boolean isDate(String v) {
+        try { LocalDate.parse(v); return true; } catch (DateTimeParseException e) { return false; }
+    }
+
+    private static char delimiter(String s) {
+        String first = s.lines().findFirst().orElse(&quot;&quot;);
+        char best = &#x27;,&#x27;;
+        for (char d : new char[] {&#x27;;&#x27;, &#x27;\t&#x27;}) {
+            char current = best;
+            if (first.chars().filter(x -&gt; x == d).count() &gt; first.chars().filter(x -&gt; x == current).count()) best = d;
+        }
+        return best;
+    }
+
+    private static List&lt;List&lt;String&gt;&gt; parse(String s, char d) {
+        List&lt;List&lt;String&gt;&gt; rows = new ArrayList&lt;&gt;();
+        List&lt;String&gt; row = new ArrayList&lt;&gt;();
+        StringBuilder f = new StringBuilder();
+        boolean quoted = false;
+        for (int i = 0; i &lt; s.length(); i++) {
+            char ch = s.charAt(i);
+            if (quoted) {
+                if (ch != &#x27;&quot;&#x27;) f.append(ch);
+                else if (i + 1 &lt; s.length() &amp;&amp; s.charAt(i + 1) == &#x27;&quot;&#x27;) { f.append(&#x27;&quot;&#x27;); i++; }
+                else quoted = false;
+            } else if (ch == &#x27;&quot;&#x27; &amp;&amp; f.isEmpty()) quoted = true;
+            else if (ch == d) { row.add(f.toString()); f.setLength(0); }
+            else if (ch == &#x27;\n&#x27;) { end(rows, row, f); row = new ArrayList&lt;&gt;(); }
+            else if (ch != &#x27;\r&#x27;) f.append(ch);
+        }
+        if (quoted) throw new IllegalArgumentException(&quot;UNCLOSED_QUOTE&quot;);
+        end(rows, row, f);
+        return rows;
+    }
+
+    private static void end(List&lt;List&lt;String&gt;&gt; rows, List&lt;String&gt; row, StringBuilder f) {
+        if (!row.isEmpty() || !f.isEmpty()) { row.add(f.toString()); rows.add(row); }
+        f.setLength(0);
+    }
+}
+</pre></details><details><summary>backend/engine/CsvProfilerTest.java</summary><pre>public class CsvProfilerTest {
+    static void check(boolean ok, String name) {
+        if (!ok) throw new AssertionError(name);
+        System.out.println(&quot;PASS &quot; + name);
+    }
+    public static void main(String[] a) {
+        var p = CsvProfiler.profile(&quot;\uFEFFالمنتج,date,revenue,phone\nقلم,2026-01-05,\&quot;1,200.50\&quot;,0770\nدفتر,2026-02-01,0.10,0771\nدفتر,2026-02-01,0.10,0771\nx,2026-03-01\n&quot;);
+        check(p.rows() == 4, &quot;rows&quot;);
+        check(p.duplicateRows() == 1, &quot;duplicates&quot;);
+        check(p.raggedRows().equals(java.util.List.of(5)), &quot;ragged&quot;);
+        check(p.columns().get(1).type() == CsvProfiler.Type.DATE, &quot;date type&quot;);
+        check(p.columns().get(2).sum().toPlainString().equals(&quot;1200.70&quot;), &quot;exact sum&quot;);
+        check(p.columns().get(2).missing() == 1, &quot;missing&quot;);
+        check(p.columns().get(3).type() == CsvProfiler.Type.TEXT, &quot;leading zero is text&quot;);
+        check(CsvProfiler.profile(&quot;a;b\n1;2&quot;).columns().size() == 2, &quot;semicolon&quot;);
+        try { CsvProfiler.profile(&quot;a\n\&quot;x&quot;); check(false, &quot;bad quote&quot;); }
+        catch (IllegalArgumentException e) { check(true, &quot;bad quote rejected&quot;); }
+    }
+}
+</pre></details><details><summary>docs/BACKEND_REVIEW.md</summary><pre># مراجعة الـ Backend
+## مشاكل عولجت
+- إعادة استخدام رمز قديم كانت تلغي كل جلسات المستخدم: الآن تلغي عائلة الجلسة فقط (V2).
+- تزامن محتمل قد يبقي رمزا جديدا بعد الإلغاء: قفل صف المستخدم أثناء التجديد والخروج.
+- الخروج يلغي العائلة كاملة. التحقق من issuer في JWT.
+- `mvn verify` لم يكن يشغل *IT: أضيف Failsafe.
+- `--wait` بلا healthcheck قد يشغل التطبيق قبل جاهزية القاعدة.
+- أخطاء موحدة (ProblemDetail) بلا تفاصيل داخلية.
+
+## الملفات
+- Java: استبدلت الملفات المجمعة بحزم config, security, auth, workspace, common. الاختبارات السابقة محفوظة ومنقولة.
+- جديد: V2__token_families.sql، هذا التقرير.
+- معدل: pom.xml, docker-compose.yml, .env.example, README.md, PHASE_02_PLAN.md.
+- V1 لم يتغير. الكيانات تطابق المخطط بالمراجعة اليدوية فقط (التأكيد عبر ddl-auto=validate عند التشغيل).
+
+## مخاطر متبقية
+- لا يوجد Rate limiting.
+- التسجيل يكشف وجود البريد (409)، وعلاجه يتطلب تأكيد البريد.
+- Access token يبقى صالحا حتى 15 دقيقة (+ 60 ثانية سماح) بعد الخروج أو تغيير الدور.
+- الجلسة المستخدمة باستمرار لا تنتهي (لا يوجد حد أقصى مطلق)، ولا تنظيف للرموز المنتهية.
+- على العميل ألا يرسل طلبي تجديد متوازيين، وإلا تلغى جلسته.
+- لا إعداد CORS، ولا HTTPS داخل التطبيق.
+</pre></details><details><summary>docs/PHASE_02_PLAN.md</summary><pre># خطة المرحلة 02
+الحالة: نُفّذ محرك فحص CSV فقط (backend/engine). لم يُربط بعد بـ Spring أو الواجهة.
+
+تشغيل الاختبارات (JDK 21):
+
+    cd backend/engine
+    javac -encoding UTF-8 -d out *.java &amp;&amp; java -cp out CsvProfilerTest
+
+1. Spring Boot + PostgreSQL + Flyway، التسجيل و JWT/Refresh، عزل Workspace مع اختباراته.
+2. رفع الملفات (CSV ثم XLSX/XLS ثم PDF/OCR) ومعالجة غير متزامنة.
+3. ربط الواجهة: Login/Register، الرفع، قائمة البيانات.
+4. التحليلات والرسوم، ثم المساعد (واجهة مزود قابلة للتبديل + Mock معلن).
+5. التقارير، الاشتراكات، الإشعارات، الإدارة.
+6. التوثيق، Docker، مراجعة الأمان.
+
+## الخطوة 2: الحسابات ومساحات العمل (الحالة: مكتوبة، غير مُتحقق منها)
+- [ ] `mvn verify` ينجح على جهاز فيه Docker (شرط الانتقال للخطوة 3)
+- متبقٍ قبل الإنتاج: تأكيد البريد، استعادة كلمة المرور، Rate limiting، CORS، OpenAPI، معالجة أخطاء موحدة، تقسيم الحزم حسب الوحدات
+- محرك CSV في backend/engine لم يتغير ولم يُضم بعد إلى Maven
+
+## مراجعة الـ Backend
+نفذت (docs/BACKEND_REVIEW.md). لم تترجم ولم تختبر بعد. شرط الخطوة 3: نجاح `mvn verify`.
+</pre></details>
